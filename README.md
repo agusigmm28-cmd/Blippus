@@ -25,11 +25,12 @@ so the code has only been syntax-checked. Expect a few small compile errors on f
   stomach heaviness (5-6), stomach-pressure waves in the last half day. No depression or
   pre-eclampsia-style effects, since the species notes say hormonal disruption is lower.
 - Exchanger drain: small extra hunger each month from month 2.
+- Hosting shows a belly on the player that grows from nothing to full size over the hosting time (visible to the hosting player; other players on a server do not see it yet).
+- Baby Blips are helpless newborns: they cannot walk or jump, they sit where they are put and chirp when their Mudder is near. Right-click one with an empty hand to hold it (it becomes an item), right-click again to put it down.
 - The Pre-hosting Blip item is drawn as a much smaller, paler Blip than the newborn.
 - Birth spawns a tamed baby Blip that follows its Mudder. Colors: light green most common, then
   other greens, blue, pink, and rare purple. Newborn size is about 50 cm.
-- MinePreggo effects used when present: morning_sickness, fetal_movement, craving, belly_pressure,
-  contraction, postbirth, lactation. Vanilla effects stand in when they are missing.
+- Symptoms use plain Minecraft effects. MinePreggo effects can be allowed by name in the config (`minepreggoEffectWhitelist`), but they are off by default because MinePreggo's craving and labor effects are tied to its own pregnancy data.
 
 ## Known gaps
 - Gender check is a best guess from the obfuscated jar. If it wrongly blocks or allows players, set

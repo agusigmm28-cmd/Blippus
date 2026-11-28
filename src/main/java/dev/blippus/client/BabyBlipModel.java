@@ -82,32 +82,30 @@ public class BabyBlipModel extends EntityModel<BabyBlip> {
     @Override
     public void setupAnim(BabyBlip entity, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
+        // A newborn cannot walk. It sits upright with its legs out in front, like in the reference image.
+        final float drop = 2.0F;
+        head.y = 16.0F + drop;
+        body.y = 16.0F + drop;
+        rightArm.y = 16.5F + drop;
+        leftArm.y = 16.5F + drop;
+        rightLeg.y = 21.0F + drop;
+        leftLeg.y = 21.0F + drop;
+
         head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
         head.xRot = headPitch * Mth.DEG_TO_RAD;
         head.zRot = Mth.sin(ageInTicks * 0.06F) * 0.04F; // gentle sleepy sway
 
-        if (entity.isPassenger()) {
-            // Being carried: arms up for a hug, legs dangling forward.
-            rightArm.xRot = -1.25F;
-            leftArm.xRot = -1.25F;
-            rightArm.zRot = 0.35F;
-            leftArm.zRot = -0.35F;
-            rightLeg.xRot = -0.9F;
-            leftLeg.xRot = -0.9F;
-            rightLeg.yRot = 0.15F;
-            leftLeg.yRot = -0.15F;
-            head.xRot = -0.1F;
-            return;
-        }
+        rightLeg.xRot = -1.45F;
+        leftLeg.xRot = -1.45F;
+        rightLeg.yRot = -0.25F;
+        leftLeg.yRot = 0.25F;
 
-        rightArm.zRot = 0.0F;
-        leftArm.zRot = 0.0F;
-        rightLeg.yRot = 0.0F;
-        leftLeg.yRot = 0.0F;
-        rightArm.xRot = Mth.cos(limbSwing * 0.6662F + Mth.PI) * 1.0F * limbSwingAmount;
-        leftArm.xRot = Mth.cos(limbSwing * 0.6662F) * 1.0F * limbSwingAmount;
-        rightLeg.xRot = Mth.cos(limbSwing * 0.6662F) * 1.2F * limbSwingAmount;
-        leftLeg.xRot = Mth.cos(limbSwing * 0.6662F + Mth.PI) * 1.2F * limbSwingAmount;
+        // Little hands resting in its lap, with a tiny wiggle.
+        float wiggle = Mth.sin(ageInTicks * 0.09F) * 0.05F;
+        rightArm.xRot = -0.65F + wiggle;
+        leftArm.xRot = -0.65F - wiggle;
+        rightArm.zRot = 0.12F;
+        leftArm.zRot = -0.12F;
     }
 
     @Override

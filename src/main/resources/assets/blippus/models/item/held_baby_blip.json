@@ -1,0 +1,38 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "blippus:item/held_baby_blip_light_green"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "blippus:color": 0.1
+      },
+      "model": "blippus:item/held_baby_blip_green"
+    },
+    {
+      "predicate": {
+        "blippus:color": 0.2
+      },
+      "model": "blippus:item/held_baby_blip_blue"
+    },
+    {
+      "predicate": {
+        "blippus:color": 0.3
+      },
+      "model": "blippus:item/held_baby_blip_pink"
+    },
+    {
+      "predicate": {
+        "blippus:color": 0.4
+      },
+      "model": "blippus:item/held_baby_blip_dark_green"
+    },
+    {
+      "predicate": {
+        "blippus:color": 0.5
+      },
+      "model": "blippus:item/held_baby_blip_purple"
+    }
+  ]
+}

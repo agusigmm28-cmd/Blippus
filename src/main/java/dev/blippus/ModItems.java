@@ -14,6 +14,10 @@ public final class ModItems {
     public static final RegistryObject<Item> PRE_HOSTING_BLIP = ITEMS.register("pre_hosting_blip",
             () -> new PreHostingBlipItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
 
+    /** Your Blip, picked up. Not in any creative tab: you get it by right-clicking a baby Blip. */
+    public static final RegistryObject<Item> HELD_BABY_BLIP = ITEMS.register("held_baby_blip",
+            () -> new HeldBabyBlipItem(new Item.Properties()));
+
     public static final RegistryObject<Item> BABY_BLIP_SPAWN_EGG = ITEMS.register("baby_blip_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.BABY_BLIP, 0x9BE58A, 0x4F9A50, new Item.Properties()));
 

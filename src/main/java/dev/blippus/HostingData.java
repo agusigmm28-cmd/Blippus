@@ -51,12 +51,29 @@ public final class HostingData {
         return persisted.getCompound(ROOT);
     }
 
+    /** Read-only lookup that never creates tags, so players who never host keep clean data. */
+    private static CompoundTag tagIfPresent(Player player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) return null;
+        CompoundTag persisted = data.getCompound(Player.PERSISTED_NBT_TAG);
+        if (!persisted.contains(ROOT, Tag.TAG_COMPOUND)) return null;
+        return persisted.getCompound(ROOT);
+    }
+
     public static boolean isHosting(Player player) {
-        return tag(player).getBoolean(HOSTING);
+        CompoundTag t = tagIfPresent(player);
+        return t != null && t.getBoolean(HOSTING);
     }
 
     public static int ticks(Player player) {
-        return tag(player).getInt(TICKS);
+        CompoundTag t = tagIfPresent(player);
+        return t == null ? 0 : t.getInt(TICKS);
+    }
+
+    /** Effect level used to tell the client how far along hosting is: 10 + percent, so 10..110. */
+    public static int bellyAmplifier(int ticks) {
+        long pct = Math.min(100L, Math.max(0L, (long) ticks * 100L / totalTicks()));
+        return 10 + (int) pct;
     }
 
     public static void setTicks(Player player, int ticks) {
@@ -147,11 +164,14 @@ public final class HostingData {
         player.removeEffect(ModEffects.HOSTING.get());
     }
 
+    /** Keeps the Hosting effect present, with its level showing hosting progress (drives the belly size). */
     public static void ensureIcon(ServerPlayer player) {
-        if (!player.hasEffect(ModEffects.HOSTING.get())) {
-            player.addEffect(new MobEffectInstance(ModEffects.HOSTING.get(),
-                    MobEffectInstance.INFINITE_DURATION, 0, false, false, true));
-        }
+        int amplifier = bellyAmplifier(ticks(player));
+        MobEffectInstance current = player.getEffect(ModEffects.HOSTING.get());
+        if (current != null && current.getAmplifier() == amplifier) return;
+        if (current != null) player.removeEffect(ModEffects.HOSTING.get());
+        player.addEffect(new MobEffectInstance(ModEffects.HOSTING.get(),
+                MobEffectInstance.INFINITE_DURATION, amplifier, false, false, true));
     }
 
     public static void giveBirth(ServerPlayer player) {

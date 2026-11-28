@@ -30,7 +30,7 @@ public final class Symptoms {
 
         // The Exchanger draws on the Mudder's resources, a little more each month.
         if (month >= 2) {
-            player.causeFoodExhaustion(0.012F * month);
+            player.causeFoodExhaustion(0.004F * month);
         }
 
         // Months 2-3: queasiness.

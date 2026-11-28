@@ -1,12 +1,8 @@
 package dev.blippus.entity;
 
+import dev.blippus.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -14,26 +10,29 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A newborn Blip. Owned by the Mudder who hosted it and follows her around.
+ * A newborn Blip. Helpless on purpose: it cannot walk or jump, it just sits where it was put,
+ * looks around, and chirps when its Mudder is near. Right-click it with an empty hand to pick it
+ * up as an item (see HeldBabyBlipItem) and right-click again to put it down.
  *
  * Only what the species notes establish is modelled: no nose, ears or tail, a ~50 cm body,
- * the listed colors with purple rare, and recognition of its Mudder (it follows her).
- * Chirp sounds are vanilla placeholders until real audio exists.
+ * the listed colors with purple rare. Chirps are vanilla placeholder sounds for now.
  */
 public class BabyBlip extends TamableAnimal {
     public static final int COLOR_LIGHT_GREEN = 0;
@@ -49,57 +48,14 @@ public class BabyBlip extends TamableAnimal {
     private static final EntityDataAccessor<Integer> DATA_COLOR =
             SynchedEntityData.defineId(BabyBlip.class, EntityDataSerializers.INT);
 
-    private int pickupTick;
-
     public BabyBlip(EntityType<? extends BabyBlip> type, Level level) {
         super(type, level);
-    }
-
-    /** Right-click with an empty hand to carry your Blip; sneak to put it down. */
-    @Override
-    public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()
-                && isOwnedBy(player) && !isPassenger() && !player.isSecondaryUseActive()
-                && player.getPassengers().isEmpty()) {
-            if (!level().isClientSide) {
-                if (startRiding(player, true)) {
-                    pickupTick = tickCount;
-                    getNavigation().stop();
-                    player.displayClientMessage(Component.translatable("msg.blippus.picked_up"), true);
-                    level().playSound(null, blockPosition(), SoundEvents.AXOLOTL_IDLE_AIR, SoundSource.NEUTRAL, 0.6F, 1.9F);
-                    if (level() instanceof ServerLevel server) {
-                        server.sendParticles(ParticleTypes.HEART, getX(), getY() + 0.7D, getZ(), 4, 0.25D, 0.2D, 0.25D, 0.0D);
-                    }
-                } else {
-                    player.displayClientMessage(Component.translatable("msg.blippus.cant_pick_up"), true);
-                }
-            }
-            return InteractionResult.sidedSuccess(level().isClientSide);
-        }
-        return super.mobInteract(player, hand);
-    }
-
-    @Override
-    public void tick() {
-        super.tick();
-        if (!level().isClientSide && getVehicle() instanceof Player carrier
-                && carrier.isShiftKeyDown() && tickCount - pickupTick > 10) {
-            stopRiding();
-            carrier.displayClientMessage(Component.translatable("msg.blippus.put_down"), true);
-            level().playSound(null, blockPosition(), SoundEvents.AXOLOTL_IDLE_AIR, SoundSource.NEUTRAL, 0.6F, 1.6F);
-        }
-    }
-
-    /** Sit about chest height on the carrier instead of on top of the head. */
-    @Override
-    public double getMyRidingOffset() {
-        return -0.55D;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return TamableAnimal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 10.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.28D);
+                .add(Attributes.MOVEMENT_SPEED, 0.0D); // a newborn cannot walk
     }
 
     /** Light green is by far the most common, other greens and blue/pink occasional, purple rare. */
@@ -115,12 +71,9 @@ public class BabyBlip extends TamableAnimal {
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new PanicGoal(this, 1.5D));
-        this.goalSelector.addGoal(2, new FollowOwnerGoal(this, 1.0D, 5.0F, 2.0F, false));
-        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.7D));
-        this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, net.minecraft.world.entity.player.Player.class, 6.0F));
-        this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        // Looking is all a newborn can do. No walking, following or panicking.
+        this.goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 6.0F));
+        this.goalSelector.addGoal(2, new RandomLookAroundGoal(this));
     }
 
     @Override
@@ -149,14 +102,76 @@ public class BabyBlip extends TamableAnimal {
         setColor(tag.getInt("Color"));
     }
 
+    // ----- helpless newborn -----
+
+    @Override
+    protected float getJumpPower() {
+        return 0.0F; // cannot jump
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false; // does not slide around when bumped
+    }
+
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true; // it cannot swim, so do not let it drown where it was left
+    }
+
+    // ----- picking up -----
+
+    /** Right-click with an empty hand to hold your Blip. It turns into an item in your hand. */
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        boolean mine = !isTame() || isOwnedBy(player);
+        if (mine && hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()
+                && !player.isSecondaryUseActive()) {
+            if (!level().isClientSide) {
+                ItemStack held = new ItemStack(ModItems.HELD_BABY_BLIP.get());
+                CompoundTag data = new CompoundTag();
+                saveWithoutId(data);
+                held.addTagElement("Blip", data);
+                if (hasCustomName()) {
+                    held.setHoverName(getCustomName());
+                }
+                player.setItemInHand(hand, held);
+                playSound(SoundEvents.AXOLOTL_IDLE_AIR, 0.6F, 1.9F);
+                if (level() instanceof ServerLevel server) {
+                    server.sendParticles(ParticleTypes.HEART, getX(), getY() + 0.5D, getZ(), 4, 0.25D, 0.2D, 0.25D, 0.0D);
+                }
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.blippus.picked_up"), true);
+                discard();
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        return super.mobInteract(player, hand);
+    }
+
+    // ----- little chirps -----
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!level().isClientSide && tickCount % 120 == 0) {
+            LivingEntity owner = getOwner();
+            if (owner != null && distanceToSqr(owner) < 9.0D) {
+                playSound(SoundEvents.AXOLOTL_IDLE_AIR, 0.5F, 1.9F); // "chirp": happy, mama is here
+                if (level() instanceof ServerLevel server) {
+                    server.sendParticles(ParticleTypes.HEART, getX(), getY() + 0.5D, getZ(), 1, 0.2D, 0.1D, 0.2D, 0.0D);
+                }
+            } else if (owner == null || distanceToSqr(owner) > 400.0D) {
+                playSound(SoundEvents.AXOLOTL_IDLE_AIR, 0.5F, 1.2F); // "pip": feeling alone
+            }
+        }
+    }
+
     @Override
     public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
             net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType reason,
             @Nullable net.minecraft.world.entity.SpawnGroupData data, @Nullable CompoundTag tag) {
-        // Only randomize when spawned from an egg or the world, not when born from a Mudder (color already set).
-        if (reason != net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED) {
-            setColor(rollColor(level.getRandom()));
-        }
+        // Eggs and commands get a random color. Births set the color themselves afterwards.
+        setColor(rollColor(level.getRandom()));
         return super.finalizeSpawn(level, difficulty, reason, data, tag);
     }
 
@@ -168,11 +183,11 @@ public class BabyBlip extends TamableAnimal {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.AXOLOTL_IDLE_AIR; // placeholder "chirp"
+        return null; // chirps are handled in aiStep so they only happen near or far from the Mudder
     }
 
     @Override
-    protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+    protected SoundEvent getHurtSound(DamageSource source) {
         return SoundEvents.AXOLOTL_HURT; // placeholder "peeeeep"
     }
 

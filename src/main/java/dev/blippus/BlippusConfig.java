@@ -23,8 +23,8 @@ public final class BlippusConfig {
         b.push("symptoms");
         USE_MINEPREGGO_EFFECTS = b.comment("Use MinePreggo's own symptom effects (morning sickness, craving, contraction...) when they exist. Vanilla fallbacks are used otherwise.")
                 .define("useMinepreggoEffects", true);
-        MINEPREGGO_EFFECT_WHITELIST = b.comment("Which MinePreggo effects Blippus may apply. Labor and aftercare effects (contraction, postbirth, lactation, belly_pressure) are left out on purpose: they can leave the player stuck lying down.")
-                .defineList("minepreggoEffectWhitelist", List.of("morning_sickness", "craving", "fetal_movement"), o -> o instanceof String);
+        MINEPREGGO_EFFECT_WHITELIST = b.comment("MinePreggo effect names Blippus may apply, for example [\"morning_sickness\"]. Empty by default: MinePreggo's craving and labor effects are tied to its own pregnancy data and can break hunger or leave the player lying down. Plain Minecraft effects are used instead.")
+                .defineList("minepreggoEffectWhitelist", List.of(), o -> o instanceof String);
         SYMPTOM_INTENSITY = b.comment("Multiplier for how often symptoms happen. 0 turns random symptoms off.")
                 .defineInRange("symptomIntensity", 1.0, 0.0, 5.0);
         b.pop();
