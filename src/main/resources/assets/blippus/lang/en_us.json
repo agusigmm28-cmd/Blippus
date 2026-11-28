@@ -1,0 +1,25 @@
+{
+  "item.blippus.pre_hosting_blip": "Pre-hosting Blip",
+  "item.blippus.baby_blip_spawn_egg": "Baby Blip Spawn Egg",
+  "entity.blippus.baby_blip": "Baby Blip",
+  "effect.blippus.hosting": "Hosting",
+  "itemGroup.blippus": "Blippus",
+
+  "msg.blippus.not_female": "Only female players can become a Mudder.",
+  "msg.blippus.gender_unset": "Choose your gender in the MinePreggo settings first.",
+  "msg.blippus.already_hosting": "You are already hosting a Blip. A Mudder hosts only one.",
+  "msg.blippus.started": "The Pre-hosting Blip settles in your stomach. You are now hosting.",
+  "msg.blippus.movement": "Your Blip wiggles inside you.",
+  "msg.blippus.chirp": "A tiny, muffled chirp comes from your stomach.",
+  "msg.blippus.hunger": "Your Blip is hungry, and so are you.",
+  "msg.blippus.pressure": "Your stomach feels heavy and full.",
+  "msg.blippus.contraction": "A wave of stomach pressure rolls through you.",
+  "msg.blippus.born": "Your Blip has been born. It recognizes you right away.",
+
+  "commands.blippus.status.not_hosting": "%s is not hosting.",
+  "commands.blippus.status.hosting": "%s is hosting: day %s of %s (month %s of 6).",
+  "commands.blippus.started": "%s is now hosting.",
+  "commands.blippus.advanced": "Advanced %s by %s day(s).",
+  "commands.blippus.cancelled": "Hosting cancelled for %s.",
+  "commands.blippus.refused": "%s cannot host right now."
+}
