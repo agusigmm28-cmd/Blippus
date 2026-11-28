@@ -51,6 +51,9 @@ public class HostingEvents {
                 .then(Commands.literal("start")
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(c -> start(c.getSource(), EntityArgument.getPlayer(c, "player")))))
+                .then(Commands.literal("unstick")
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(c -> unstick(c.getSource(), EntityArgument.getPlayer(c, "player")))))
                 .then(Commands.literal("cancel")
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(c -> cancel(c.getSource(), EntityArgument.getPlayer(c, "player")))))
@@ -79,6 +82,12 @@ public class HostingEvents {
         }
         HostingData.start(p);
         src.sendSuccess(() -> Component.translatable("commands.blippus.started", p.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int unstick(CommandSourceStack src, ServerPlayer p) {
+        HostingData.clearBlippusEffects(p);
+        src.sendSuccess(() -> Component.translatable("commands.blippus.unstuck", p.getDisplayName()), true);
         return 1;
     }
 

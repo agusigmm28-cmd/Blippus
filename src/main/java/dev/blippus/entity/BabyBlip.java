@@ -1,6 +1,10 @@
 package dev.blippus.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -43,8 +47,41 @@ public class BabyBlip extends TamableAnimal {
     private static final EntityDataAccessor<Integer> DATA_COLOR =
             SynchedEntityData.defineId(BabyBlip.class, EntityDataSerializers.INT);
 
+    private int pickupTick;
+
     public BabyBlip(EntityType<? extends BabyBlip> type, Level level) {
         super(type, level);
+    }
+
+    /** Right-click with an empty hand to carry your Blip; sneak to put it down. */
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()
+                && isOwnedBy(player) && !isPassenger() && !player.isSecondaryUseActive()
+                && player.getPassengers().isEmpty()) {
+            if (!level().isClientSide && startRiding(player, true)) {
+                pickupTick = tickCount;
+                player.displayClientMessage(Component.translatable("msg.blippus.picked_up"), true);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        return super.mobInteract(player, hand);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide && getVehicle() instanceof Player carrier
+                && carrier.isShiftKeyDown() && tickCount - pickupTick > 10) {
+            stopRiding();
+            carrier.displayClientMessage(Component.translatable("msg.blippus.put_down"), true);
+        }
+    }
+
+    /** Sit about chest height on the carrier instead of on top of the head. */
+    @Override
+    public double getMyRidingOffset() {
+        return -0.5D;
     }
 
     public static AttributeSupplier.Builder createAttributes() {

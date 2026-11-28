@@ -167,9 +167,8 @@ public final class HostingData {
             level.addFreshEntity(baby);
         }
 
-        // Aftercare effects from MinePreggo, if it has them. No vanilla fallback on purpose.
-        applyMinepreggoEffect(player, "postbirth", null, 6000, 0);
-        applyMinepreggoEffect(player, "lactation", null, 12000, 0);
+        // Make sure nothing from the symptom phase is left behind.
+        clearBlippusEffects(player);
 
         SoundEvent cry = lookupSound("minepreggo", "player_birth_1");
         level.playSound(null, player.blockPosition(),
@@ -182,12 +181,29 @@ public final class HostingData {
     /** Applies MinePreggo's effect with this path if present, else the vanilla fallback (may be null). */
     public static void applyMinepreggoEffect(ServerPlayer player, String path, MobEffect fallback, int duration, int amplifier) {
         MobEffect effect = null;
-        if (BlippusConfig.USE_MINEPREGGO_EFFECTS.get()) {
+        if (BlippusConfig.USE_MINEPREGGO_EFFECTS.get() && BlippusConfig.MINEPREGGO_EFFECT_WHITELIST.get().contains(path)) {
             effect = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("minepreggo", path));
         }
         if (effect == null) effect = fallback;
         if (effect == null) return;
         player.addEffect(new MobEffectInstance(effect, duration, amplifier, false, true, true));
+    }
+
+    /** Effect IDs (MinePreggo namespace) that Blippus or its older versions may have applied, plus labor-pose ones. */
+    private static final String[] CLEANUP = {
+            "morning_sickness", "craving", "fetal_movement", "belly_pressure", "contraction",
+            "postbirth", "lactation", "prebirth", "birth", "water_breaking", "birth_denial", "overdue"
+    };
+
+    /** Removes those MinePreggo effects and gets the player standing again. Used at birth and by /blippus unstick. */
+    public static void clearBlippusEffects(ServerPlayer player) {
+        for (String path : CLEANUP) {
+            MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("minepreggo", path));
+            if (effect != null) player.removeEffect(effect);
+        }
+        if (player.isSleeping()) player.stopSleeping();
+        player.setForcedPose(null);
+        player.refreshDimensions();
     }
 
     public static SoundEvent lookupSound(String namespace, String path) {
