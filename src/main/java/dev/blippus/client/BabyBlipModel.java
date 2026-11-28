@@ -16,9 +16,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * Newborn Blip: an oversized round head on a small body, stubby limbs, a diaper painted on the
- * texture. No nose, no ears, no tail (species canon). Texture layout is 64x32:
- * head (0,0) 40x18, body (0,18) 20x9, arm (24,18) 8x6, leg (36,18) 12x6.
+ * Newborn Blip. Rounder than a plain box: the head is a main block plus softened top, bottom and
+ * cheek blocks, the body has a separate white diaper block, and hands are slightly bigger than
+ * the arms. No nose, ears or tail (species canon).
+ *
+ * Texture is 64x64:
+ *   head (0,0) 40x18, head top (0,18) 32x9, head bottom (0,27) 32x9, cheeks (0,36) 36x10,
+ *   body (0,46) 20x9, diaper (20,46) 24x8, arm (44,46) 8x6, hand (52,46) 12x5, leg (12,56) 14x7
  */
 public class BabyBlipModel extends EntityModel<BabyBlip> {
     public static final ModelLayerLocation LAYER =
@@ -43,20 +47,36 @@ public class BabyBlipModel extends EntityModel<BabyBlip> {
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        // Feet at y=24. Legs 3 tall, body 5 tall, head 8 tall.
-        root.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0)
-                .addBox(-5.0F, -8.0F, -5.0F, 10.0F, 8.0F, 10.0F), PartPose.offset(0.0F, 16.0F, 0.0F));
-        root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 18)
-                .addBox(-3.0F, 0.0F, -2.0F, 6.0F, 5.0F, 4.0F), PartPose.offset(0.0F, 16.0F, 0.0F));
-        root.addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(24, 18)
-                .addBox(-2.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offset(-3.0F, 16.5F, 0.0F));
-        root.addOrReplaceChild("left_arm", CubeListBuilder.create().texOffs(24, 18).mirror()
-                .addBox(0.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offset(3.0F, 16.5F, 0.0F));
-        root.addOrReplaceChild("right_leg", CubeListBuilder.create().texOffs(36, 18)
-                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 3.0F, 3.0F), PartPose.offset(-1.5F, 21.0F, 0.0F));
-        root.addOrReplaceChild("left_leg", CubeListBuilder.create().texOffs(36, 18).mirror()
-                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 3.0F, 3.0F), PartPose.offset(1.5F, 21.0F, 0.0F));
-        return LayerDefinition.create(mesh, 64, 32);
+
+        root.addOrReplaceChild("head", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-5.0F, -8.0F, -5.0F, 10.0F, 8.0F, 10.0F)
+                .texOffs(0, 18).addBox(-4.0F, -9.0F, -4.0F, 8.0F, 1.0F, 8.0F)
+                .texOffs(0, 27).addBox(-4.0F, 0.0F, -4.0F, 8.0F, 1.0F, 8.0F)
+                .texOffs(0, 36).addBox(-6.0F, -6.0F, -3.0F, 12.0F, 4.0F, 6.0F),
+                PartPose.offset(0.0F, 16.0F, 0.0F));
+
+        root.addOrReplaceChild("body", CubeListBuilder.create()
+                .texOffs(0, 46).addBox(-3.0F, 0.0F, -2.0F, 6.0F, 5.0F, 4.0F)
+                .texOffs(20, 46).addBox(-3.5F, 2.0F, -2.5F, 7.0F, 3.0F, 5.0F),
+                PartPose.offset(0.0F, 16.0F, 0.0F));
+
+        root.addOrReplaceChild("right_arm", CubeListBuilder.create()
+                .texOffs(44, 46).addBox(-2.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F)
+                .texOffs(52, 46).addBox(-2.5F, 3.5F, -1.5F, 3.0F, 2.0F, 3.0F),
+                PartPose.offset(-3.0F, 16.5F, 0.0F));
+        root.addOrReplaceChild("left_arm", CubeListBuilder.create().mirror()
+                .texOffs(44, 46).addBox(0.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F)
+                .texOffs(52, 46).addBox(-0.5F, 3.5F, -1.5F, 3.0F, 2.0F, 3.0F),
+                PartPose.offset(3.0F, 16.5F, 0.0F));
+
+        root.addOrReplaceChild("right_leg", CubeListBuilder.create()
+                .texOffs(12, 56).addBox(-1.5F, 0.0F, -3.0F, 3.0F, 3.0F, 4.0F),
+                PartPose.offset(-1.6F, 21.0F, 0.0F));
+        root.addOrReplaceChild("left_leg", CubeListBuilder.create().mirror()
+                .texOffs(12, 56).addBox(-1.5F, 0.0F, -3.0F, 3.0F, 3.0F, 4.0F),
+                PartPose.offset(1.6F, 21.0F, 0.0F));
+
+        return LayerDefinition.create(mesh, 64, 64);
     }
 
     @Override
@@ -64,6 +84,26 @@ public class BabyBlipModel extends EntityModel<BabyBlip> {
                           float netHeadYaw, float headPitch) {
         head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
         head.xRot = headPitch * Mth.DEG_TO_RAD;
+        head.zRot = Mth.sin(ageInTicks * 0.06F) * 0.04F; // gentle sleepy sway
+
+        if (entity.isPassenger()) {
+            // Being carried: arms up for a hug, legs dangling forward.
+            rightArm.xRot = -1.25F;
+            leftArm.xRot = -1.25F;
+            rightArm.zRot = 0.35F;
+            leftArm.zRot = -0.35F;
+            rightLeg.xRot = -0.9F;
+            leftLeg.xRot = -0.9F;
+            rightLeg.yRot = 0.15F;
+            leftLeg.yRot = -0.15F;
+            head.xRot = -0.1F;
+            return;
+        }
+
+        rightArm.zRot = 0.0F;
+        leftArm.zRot = 0.0F;
+        rightLeg.yRot = 0.0F;
+        leftLeg.yRot = 0.0F;
         rightArm.xRot = Mth.cos(limbSwing * 0.6662F + Mth.PI) * 1.0F * limbSwingAmount;
         leftArm.xRot = Mth.cos(limbSwing * 0.6662F) * 1.0F * limbSwingAmount;
         rightLeg.xRot = Mth.cos(limbSwing * 0.6662F) * 1.2F * limbSwingAmount;

@@ -1,6 +1,8 @@
 package dev.blippus.entity;
 
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -59,9 +61,18 @@ public class BabyBlip extends TamableAnimal {
         if (hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()
                 && isOwnedBy(player) && !isPassenger() && !player.isSecondaryUseActive()
                 && player.getPassengers().isEmpty()) {
-            if (!level().isClientSide && startRiding(player, true)) {
-                pickupTick = tickCount;
-                player.displayClientMessage(Component.translatable("msg.blippus.picked_up"), true);
+            if (!level().isClientSide) {
+                if (startRiding(player, true)) {
+                    pickupTick = tickCount;
+                    getNavigation().stop();
+                    player.displayClientMessage(Component.translatable("msg.blippus.picked_up"), true);
+                    level().playSound(null, blockPosition(), SoundEvents.AXOLOTL_IDLE_AIR, SoundSource.NEUTRAL, 0.6F, 1.9F);
+                    if (level() instanceof ServerLevel server) {
+                        server.sendParticles(ParticleTypes.HEART, getX(), getY() + 0.7D, getZ(), 4, 0.25D, 0.2D, 0.25D, 0.0D);
+                    }
+                } else {
+                    player.displayClientMessage(Component.translatable("msg.blippus.cant_pick_up"), true);
+                }
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -75,13 +86,14 @@ public class BabyBlip extends TamableAnimal {
                 && carrier.isShiftKeyDown() && tickCount - pickupTick > 10) {
             stopRiding();
             carrier.displayClientMessage(Component.translatable("msg.blippus.put_down"), true);
+            level().playSound(null, blockPosition(), SoundEvents.AXOLOTL_IDLE_AIR, SoundSource.NEUTRAL, 0.6F, 1.6F);
         }
     }
 
     /** Sit about chest height on the carrier instead of on top of the head. */
     @Override
     public double getMyRidingOffset() {
-        return -0.5D;
+        return -0.55D;
     }
 
     public static AttributeSupplier.Builder createAttributes() {

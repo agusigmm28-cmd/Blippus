@@ -22,6 +22,7 @@
   "commands.blippus.advanced": "Advanced %s by %s day(s).",
   "commands.blippus.cancelled": "Hosting cancelled for %s.",
   "msg.blippus.picked_up": "You pick up your Blip. Sneak to put it down.",
+  "msg.blippus.cant_pick_up": "Your Blip cannot be picked up right now.",
   "msg.blippus.put_down": "You put your Blip down.",
   "commands.blippus.unstuck": "Cleared hosting and labor effects on %s.",
   "commands.blippus.refused": "%s cannot host right now."
