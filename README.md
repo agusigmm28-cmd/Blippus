@@ -25,7 +25,8 @@ so the code has only been syntax-checked. Expect a few small compile errors on f
   stomach heaviness (5-6), stomach-pressure waves in the last half day. No depression or
   pre-eclampsia-style effects, since the species notes say hormonal disruption is lower.
 - Exchanger drain: small extra hunger each month from month 2.
-- Hosting shows a belly on the player that grows from nothing to full size over the hosting time (visible to the hosting player; other players on a server do not see it yet).
+- Hosting shows a belly on the player that grows from nothing to full size over the hosting time (other players see it too: the server tells nearby clients how far along each Mudder is).
+- A baby Blip whose Mudder is more than 10 blocks away (or offline) peeps loudly every 2 seconds and shows a crying face with tears. It calms down once she is back within 8 blocks. Babies without an owner never cry.
 - Baby Blips are helpless newborns: they cannot walk or jump, they sit where they are put and chirp when their Mudder is near. Right-click one with an empty hand to hold it (it becomes an item), right-click again to put it down.
 - The Pre-hosting Blip item is drawn as a much smaller, paler Blip than the newborn.
 - Birth spawns a tamed baby Blip that follows its Mudder. Colors: light green most common, then

@@ -3,7 +3,7 @@ package dev.blippus.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.blippus.BlippusMod;
-import dev.blippus.ModEffects;
+import dev.blippus.BellyState;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -20,14 +20,12 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffectInstance;
 
 /**
  * The Mudder's belly. A skin-colored bump on the front of the torso that grows with hosting.
  *
- * The server stores hosting progress as the Hosting effect's level: 10 + percent (10..110).
- * Minecraft only syncs a player's effects to that player, so for now the Mudder sees her own belly
- * (third person, F5) but other players on a server do not. That would need a small network packet.
+ * Hosting progress (0 to 100) is sent by the server to the player and everyone who can see them
+ * (see Network and BellyState), so every player sees every belly.
  */
 public class BlipBellyLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     public static final ModelLayerLocation LAYER =
@@ -54,10 +52,10 @@ public class BlipBellyLayer extends RenderLayer<AbstractClientPlayer, PlayerMode
                        float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
                        float netHeadYaw, float headPitch) {
         if (player.isInvisible() || player.isSpectator()) return;
-        MobEffectInstance hosting = player.getEffect(ModEffects.HOSTING.get());
-        if (hosting == null) return;
+        int percent = BellyState.get(player.getUUID());
+        if (percent < 0) return;
 
-        float t = Mth.clamp((hosting.getAmplifier() - 10) / 100.0F, 0.0F, 1.0F);
+        float t = Mth.clamp(percent / 100.0F, 0.0F, 1.0F);
         float width = 0.60F + 0.45F * t;
         float height = 0.70F + 0.50F * t;
         float depth = 0.10F + 1.50F * t; // forward bulge: barely there at the start, round at term

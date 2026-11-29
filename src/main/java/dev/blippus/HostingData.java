@@ -162,6 +162,7 @@ public final class HostingData {
         t.putBoolean(HOSTING, false);
         t.putInt(TICKS, 0);
         player.removeEffect(ModEffects.HOSTING.get());
+        Network.sendBelly(player, -1);
     }
 
     /** Keeps the Hosting effect present, with its level showing hosting progress (drives the belly size). */
@@ -172,6 +173,12 @@ public final class HostingData {
         if (current != null) player.removeEffect(ModEffects.HOSTING.get());
         player.addEffect(new MobEffectInstance(ModEffects.HOSTING.get(),
                 MobEffectInstance.INFINITE_DURATION, amplifier, false, false, true));
+        Network.sendBelly(player, amplifier - 10);
+    }
+
+    /** Resends this player's belly size to themselves and everyone nearby. */
+    public static void syncBelly(ServerPlayer player) {
+        Network.sendBelly(player, isHosting(player) ? bellyAmplifier(ticks(player)) - 10 : -1);
     }
 
     public static void giveBirth(ServerPlayer player) {

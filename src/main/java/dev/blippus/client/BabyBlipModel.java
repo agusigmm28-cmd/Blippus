@@ -106,6 +106,17 @@ public class BabyBlipModel extends EntityModel<BabyBlip> {
         leftArm.xRot = -0.65F - wiggle;
         rightArm.zRot = 0.12F;
         leftArm.zRot = -0.12F;
+
+        if (entity.isCrying()) {
+            // Fussing: head shakes, arms flail, legs kick.
+            head.zRot = Mth.sin(ageInTicks * 0.9F) * 0.10F;
+            rightArm.xRot = -1.0F + Mth.sin(ageInTicks * 0.8F) * 0.45F;
+            leftArm.xRot = -1.0F + Mth.sin(ageInTicks * 0.8F + Mth.PI) * 0.45F;
+            rightArm.zRot = 0.35F;
+            leftArm.zRot = -0.35F;
+            rightLeg.xRot = -1.45F + Mth.sin(ageInTicks * 1.0F) * 0.18F;
+            leftLeg.xRot = -1.45F + Mth.sin(ageInTicks * 1.0F + Mth.PI) * 0.18F;
+        }
     }
 
     @Override

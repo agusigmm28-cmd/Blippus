@@ -24,6 +24,7 @@ public class BlippusMod {
         bus.addListener(this::onAttributes);
         bus.addListener(this::onCreativeTab);
 
+        Network.register();
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, BlippusConfig.SPEC);
         MinecraftForge.EVENT_BUS.register(new HostingEvents());
     }

@@ -48,6 +48,9 @@ public class BabyBlip extends TamableAnimal {
     private static final EntityDataAccessor<Integer> DATA_COLOR =
             SynchedEntityData.defineId(BabyBlip.class, EntityDataSerializers.INT);
 
+    private static final EntityDataAccessor<Boolean> DATA_CRYING =
+            SynchedEntityData.defineId(BabyBlip.class, EntityDataSerializers.BOOLEAN);
+
     public BabyBlip(EntityType<? extends BabyBlip> type, Level level) {
         super(type, level);
     }
@@ -80,6 +83,16 @@ public class BabyBlip extends TamableAnimal {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_COLOR, COLOR_LIGHT_GREEN);
+        this.entityData.define(DATA_CRYING, false);
+    }
+
+    /** True while the Mudder is more than 10 blocks away. Drives the crying face and the peeping. */
+    public boolean isCrying() {
+        return this.entityData.get(DATA_CRYING);
+    }
+
+    private void setCrying(boolean crying) {
+        this.entityData.set(DATA_CRYING, crying);
     }
 
     public int getColor() {
@@ -153,16 +166,53 @@ public class BabyBlip extends TamableAnimal {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide && tickCount % 120 == 0) {
+
+        if (level().isClientSide) {
+            if (isCrying() && tickCount % 6 == 0) {
+                // A few falling tears on top of the tear-streaked face.
+                level().addParticle(ParticleTypes.FALLING_WATER,
+                        getX() + (getRandom().nextDouble() - 0.5D) * 0.25D, getY() + 0.32D,
+                        getZ() + (getRandom().nextDouble() - 0.5D) * 0.25D, 0.0D, 0.0D, 0.0D);
+            }
+            return;
+        }
+
+        if (tickCount % 10 == 0) {
+            updateCrying();
+        }
+
+        if (isCrying()) {
+            // "Peep": frightened. Loud enough to hear from a distance, but not shrill.
+            if (tickCount % 40 == 0) {
+                playSound(SoundEvents.AXOLOTL_HURT, 0.9F, 1.8F + getRandom().nextFloat() * 0.2F);
+            }
+        } else if (tickCount % 120 == 0) {
             LivingEntity owner = getOwner();
             if (owner != null && distanceToSqr(owner) < 9.0D) {
                 playSound(SoundEvents.AXOLOTL_IDLE_AIR, 0.5F, 1.9F); // "chirp": happy, mama is here
                 if (level() instanceof ServerLevel server) {
                     server.sendParticles(ParticleTypes.HEART, getX(), getY() + 0.5D, getZ(), 1, 0.2D, 0.1D, 0.2D, 0.0D);
                 }
-            } else if (owner == null || distanceToSqr(owner) > 400.0D) {
-                playSound(SoundEvents.AXOLOTL_IDLE_AIR, 0.5F, 1.2F); // "pip": feeling alone
             }
+        }
+    }
+
+    /**
+     * Starts crying when its Mudder is more than 10 blocks away (or gone), and calms down once she is
+     * back within 8 blocks. The gap stops it flickering at the edge. Babies without an owner never cry.
+     */
+    private void updateCrying() {
+        if (!isTame()) {
+            if (isCrying()) setCrying(false);
+            return;
+        }
+        LivingEntity owner = getOwner();
+        boolean far = owner == null || distanceToSqr(owner) > 100.0D;
+        boolean near = owner != null && distanceToSqr(owner) < 64.0D;
+        if (!isCrying() && far) {
+            setCrying(true);
+        } else if (isCrying() && near) {
+            setCrying(false);
         }
     }
 

@@ -36,6 +36,16 @@ public class HostingEvents {
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && HostingData.isHosting(player)) {
             HostingData.ensureIcon(player);
+            HostingData.syncBelly(player);
+        }
+    }
+
+    /** When another player comes into view, tell them if this player is hosting. */
+    @SubscribeEvent
+    public void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer viewer
+                && HostingData.isHosting(target)) {
+            Network.sendBellyTo(viewer, target, HostingData.bellyAmplifier(HostingData.ticks(target)) - 10);
         }
     }
 

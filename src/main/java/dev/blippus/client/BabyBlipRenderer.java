@@ -22,6 +22,7 @@ public class BabyBlipRenderer extends MobRenderer<BabyBlip, BabyBlipModel> {
     @Override
     public ResourceLocation getTextureLocation(BabyBlip entity) {
         return new ResourceLocation(BlippusMod.MODID,
-                "textures/entity/baby_blip_" + BabyBlip.COLOR_NAMES[entity.getColor()] + ".png");
+                "textures/entity/baby_blip_" + BabyBlip.COLOR_NAMES[entity.getColor()]
+                        + (entity.isCrying() ? "_cry" : "") + ".png");
     }
 }
