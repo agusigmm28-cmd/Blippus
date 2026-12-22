@@ -34,8 +34,5 @@ so the code has only been syntax-checked. Expect a few small compile errors on f
 - Symptoms use plain Minecraft effects. MinePreggo effects can be allowed by name in the config (`minepreggoEffectWhitelist`), but they are off by default because MinePreggo's craving and labor effects are tied to its own pregnancy data.
 
 ## Known gaps
-- Gender check is a best guess from the obfuscated jar. If it wrongly blocks or allows players, set
-  `requireFemale = false` and tell me what your player data looks like.
-- The baby model and textures follow the reference image (big round head, half-moon eyes, tiny smile, diaper, no nose/ears/tail) but are simple blocky approximations. Sounds are vanilla placeholders. The newborn is not blind for a week and does not grow up.
 - No recipe for the item yet; it is available from the creative tab and `/give`.
 - Only players can host (not MinePreggo's female mobs).
