@@ -13,6 +13,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -51,6 +52,12 @@ public class BabyBlip extends TamableAnimal {
     private static final EntityDataAccessor<Boolean> DATA_CRYING =
             SynchedEntityData.defineId(BabyBlip.class, EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Boolean> DATA_ASLEEP =
+            SynchedEntityData.defineId(BabyBlip.class, EntityDataSerializers.BOOLEAN);
+
+    /** The baby will not fall asleep before this tick (it just woke up, or was just put down). */
+    private int nextSleepTick = 100;
+
     public BabyBlip(EntityType<? extends BabyBlip> type, Level level) {
         super(type, level);
     }
@@ -75,8 +82,29 @@ public class BabyBlip extends TamableAnimal {
     @Override
     protected void registerGoals() {
         // Looking is all a newborn can do. No walking, following or panicking.
-        this.goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 6.0F));
-        this.goalSelector.addGoal(2, new RandomLookAroundGoal(this));
+        // Asleep babies do not look around.
+        this.goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 6.0F) {
+            @Override
+            public boolean canUse() {
+                return !isAsleep() && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return !isAsleep() && super.canContinueToUse();
+            }
+        });
+        this.goalSelector.addGoal(2, new RandomLookAroundGoal(this) {
+            @Override
+            public boolean canUse() {
+                return !isAsleep() && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return !isAsleep() && super.canContinueToUse();
+            }
+        });
     }
 
     @Override
@@ -84,11 +112,21 @@ public class BabyBlip extends TamableAnimal {
         super.defineSynchedData();
         this.entityData.define(DATA_COLOR, COLOR_LIGHT_GREEN);
         this.entityData.define(DATA_CRYING, false);
+        this.entityData.define(DATA_ASLEEP, false);
     }
 
     /** True while the Mudder is more than 10 blocks away. Drives the crying face and the peeping. */
     public boolean isCrying() {
         return this.entityData.get(DATA_CRYING);
+    }
+
+    /** True while the baby is sleeping. Drives the closed-eyes face and the slumped pose. */
+    public boolean isAsleep() {
+        return this.entityData.get(DATA_ASLEEP);
+    }
+
+    private void setAsleep(boolean asleep) {
+        this.entityData.set(DATA_ASLEEP, asleep);
     }
 
     private void setCrying(boolean crying) {
@@ -179,6 +217,11 @@ public class BabyBlip extends TamableAnimal {
 
         if (tickCount % 10 == 0) {
             updateCrying();
+            updateSleep();
+        }
+
+        if (isAsleep() && tickCount % 100 == 0) {
+            playSound(SoundEvents.AXOLOTL_IDLE_WATER, 0.15F, 2.0F); // soft sleeping breaths
         }
 
         if (isCrying()) {
@@ -186,7 +229,7 @@ public class BabyBlip extends TamableAnimal {
             if (tickCount % 40 == 0) {
                 playSound(SoundEvents.AXOLOTL_HURT, 0.9F, 1.8F + getRandom().nextFloat() * 0.2F);
             }
-        } else if (tickCount % 120 == 0) {
+        } else if (!isAsleep() && tickCount % 120 == 0) {
             LivingEntity owner = getOwner();
             if (owner != null && distanceToSqr(owner) < 9.0D) {
                 playSound(SoundEvents.AXOLOTL_IDLE_AIR, 0.5F, 1.9F); // "chirp": happy, mama is here
@@ -195,6 +238,37 @@ public class BabyBlip extends TamableAnimal {
                 }
             }
         }
+    }
+
+    private boolean isNightHere() {
+        if (level().dimensionType().hasFixedTime()) return false; // no day or night in the Nether or End
+        long time = level().getDayTime() % 24000L;
+        return time >= 13000L && time < 23000L;
+    }
+
+    /** Falls asleep at night when content. Wakes up at dawn, or if it starts crying. */
+    private void updateSleep() {
+        boolean night = isNightHere();
+        if (isAsleep()) {
+            if (!night || isCrying()) {
+                setAsleep(false);
+            }
+        } else if (night && !isCrying() && tickCount >= nextSleepTick) {
+            setAsleep(true);
+        }
+    }
+
+    /** Getting hurt wakes the baby. It drifts back to sleep 10 to 20 seconds later if it is still night. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide) {
+            if (isAsleep()) {
+                setAsleep(false);
+            }
+            nextSleepTick = tickCount + 200 + getRandom().nextInt(201);
+        }
+        return hurt;
     }
 
     /**

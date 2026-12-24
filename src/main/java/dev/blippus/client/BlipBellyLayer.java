@@ -60,10 +60,25 @@ public class BlipBellyLayer extends RenderLayer<AbstractClientPlayer, PlayerMode
         float height = 0.70F + 0.50F * t;
         float depth = 0.10F + 1.50F * t; // forward bulge: barely there at the start, round at term
 
+        // Fetal movement: after a kick message, the belly pulses outward and wobbles for about a second.
+        float age = BellyState.kickAge(player.getUUID());
+        float side = 0.0F;
+        float lift = 0.0F;
+        if (age < 22.0F) {
+            float fade = 1.0F - age / 22.0F;
+            float pulse = Mth.sin(age * 0.9F) * fade;
+            float kick = Math.max(0.0F, pulse);
+            depth *= 1.0F + 0.22F * kick;
+            width *= 1.0F + 0.05F * kick;
+            height *= 1.0F - 0.03F * kick;
+            side = pulse * 0.6F / 16.0F;
+            lift = Mth.sin(age * 1.4F) * fade * 0.5F / 16.0F;
+        }
+
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);
         // Centered at about 8 px down the torso, sitting just in front of the torso's front face.
-        pose.translate(0.0F, (8.0F - 3.0F * height) / 16.0F, -2.0F / 16.0F);
+        pose.translate(side, (8.0F - 3.0F * height) / 16.0F + lift, -2.0F / 16.0F);
         pose.scale(width, height, depth);
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(player.getSkinTextureLocation()));
         belly.render(pose, consumer, light, OverlayTexture.NO_OVERLAY);

@@ -13,7 +13,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Locale;
@@ -30,6 +33,12 @@ public final class HostingData {
     private static final String HOSTING = "Hosting";
     private static final String TICKS = "Ticks";
     private static final String COLOR = "Color";
+    private static final String LABOR = "Labor";
+    private static final String PUSHES = "Pushes";
+    private static final String HOSTED_BEFORE = "HostedBefore";
+
+    /** Number of clicks needed to push the Blip out. */
+    public static final int PUSHES_NEEDED = 200;
 
     public static final int TICKS_PER_DAY = 24000;
 
@@ -153,15 +162,24 @@ public final class HostingData {
         t.putBoolean(HOSTING, true);
         t.putInt(TICKS, 0);
         t.putInt(COLOR, BabyBlip.rollColor(player.getRandom()));
+        t.putBoolean(LABOR, false);
+        t.putInt(PUSHES, 0);
+        boolean again = t.getBoolean(HOSTED_BEFORE);
         ensureIcon(player);
-        player.displayClientMessage(Component.translatable("msg.blippus.started"), false);
+        player.displayClientMessage(Component.translatable(again ? "msg.blippus.started_again" : "msg.blippus.started"), false);
     }
 
     public static void cancel(ServerPlayer player) {
         CompoundTag t = tag(player);
         t.putBoolean(HOSTING, false);
         t.putInt(TICKS, 0);
+        t.putBoolean(LABOR, false);
+        t.putInt(PUSHES, 0);
+        t.putBoolean(HOSTED_BEFORE, true);
         player.removeEffect(ModEffects.HOSTING.get());
+        clearHeavy(player);
+        Network.sendLabor(player, false);
+        removeShields(player);
         Network.sendBelly(player, -1);
     }
 
@@ -183,7 +201,7 @@ public final class HostingData {
 
     public static void giveBirth(ServerPlayer player) {
         int color = tag(player).getInt(COLOR);
-        cancel(player);
+        cancel(player); // also ends labor, clears the slowness and marks that this player hosted before
 
         ServerLevel level = player.serverLevel();
         BabyBlip baby = ModEntities.BABY_BLIP.get().create(level);
@@ -201,6 +219,107 @@ public final class HostingData {
         level.playSound(null, player.blockPosition(),
                 cry != null ? cry : SoundEvents.AXOLOTL_SPLASH, SoundSource.PLAYERS, 1.0F, 1.0F);
         player.displayClientMessage(Component.translatable("msg.blippus.born"), false);
+    }
+
+    // ----- slowness (day 20 on) and labor -----
+
+    public static boolean isInLabor(Player player) {
+        CompoundTag t = tagIfPresent(player);
+        return t != null && t.getBoolean(HOSTING) && t.getBoolean(LABOR);
+    }
+
+    public static int pushes(Player player) {
+        CompoundTag t = tagIfPresent(player);
+        return t == null ? 0 : t.getInt(PUSHES);
+    }
+
+    /** Hosting reached its end: the player can no longer move and has to push. */
+    public static void startLabor(ServerPlayer player) {
+        CompoundTag t = tag(player);
+        t.putBoolean(LABOR, true);
+        t.putInt(PUSHES, 0);
+        applyHeavy(player, true);
+        Network.sendLabor(player, true);
+        player.displayClientMessage(Component.translatable("msg.blippus.labor_start"), false);
+    }
+
+    /** Counts one click. Returns true when the last push was made and the Blip is born. */
+    public static boolean addPush(ServerPlayer player) {
+        CompoundTag t = tag(player);
+        int n = t.getInt(PUSHES) + 1;
+        t.putInt(PUSHES, n);
+        if (n >= PUSHES_NEEDED) {
+            giveBirth(player);
+            return true;
+        }
+        player.displayClientMessage(Component.translatable("msg.blippus.labor_push", n, PUSHES_NEEDED), true);
+        if (n % 20 == 0) {
+            player.level().playSound(null, player.blockPosition(), SoundEvents.AXOLOTL_HURT,
+                    SoundSource.PLAYERS, 0.5F, 0.8F);
+        }
+        return false;
+    }
+
+    /** Permanent Slowness I from day 20 of 30 (two thirds) until birth; frozen in place during labor. */
+    public static void applyHeavy(ServerPlayer player, boolean labor) {
+        int amplifier = labor ? 6 : 0;
+        MobEffectInstance cur = player.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        if (cur != null && cur.isInfiniteDuration() && cur.getAmplifier() == amplifier) return;
+        if (cur != null && cur.isInfiniteDuration()) player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        else if (cur != null && cur.getAmplifier() >= amplifier) return; // someone else's stronger slowness
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                MobEffectInstance.INFINITE_DURATION, amplifier, false, false, true));
+    }
+
+    /** Removes the permanent slowness this mod added (only endless ones, so other slowness is left alone). */
+    public static void clearHeavy(ServerPlayer player) {
+        MobEffectInstance cur = player.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        if (cur != null && cur.isInfiniteDuration()) player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+    }
+
+    public static boolean isHeavyStage(int ticks) {
+        return (long) ticks * 3L >= (long) totalTicks() * 2L;
+    }
+
+    // ----- MinePreggo belly shields -----
+
+    private static final String SHIELD_PREFIX = "belly_shield_p";
+
+    /** Which shield size fits at this hosting progress. The Blippus belly only reaches P5; -1 means none fits yet. */
+    public static int shieldSizeFor(int percent) {
+        return percent >= BlippusConfig.SHIELD_P5_START_PERCENT.get() ? 5 : -1;
+    }
+
+    /** The size (5 to 10) of a MinePreggo belly shield item, or -1 if the stack is not one. Uses only the registry name. */
+    public static int shieldSizeOf(ItemStack stack) {
+        ResourceLocation key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (key == null || !key.getNamespace().equals("minepreggo") || !key.getPath().startsWith(SHIELD_PREFIX)) return -1;
+        try {
+            return Integer.parseInt(key.getPath().substring(SHIELD_PREFIX.length()));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** Moves any worn MinePreggo belly shield into the inventory. */
+    public static boolean removeShields(ServerPlayer player) {
+        return removeShields(player, -2);
+    }
+
+    /** Moves worn belly shields into the inventory, except one of the size to keep (-2 keeps none). */
+    public static boolean removeShields(ServerPlayer player, int keepSize) {
+        boolean removed = false;
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot.getType() != EquipmentSlot.Type.ARMOR) continue;
+            ItemStack worn = player.getItemBySlot(slot);
+            int size = shieldSizeOf(worn);
+            if (size >= 0 && size != keepSize) {
+                player.setItemSlot(slot, ItemStack.EMPTY);
+                player.getInventory().placeItemBackInInventory(worn);
+                removed = true;
+            }
+        }
+        return removed;
     }
 
     // ----- MinePreggo bridge -----

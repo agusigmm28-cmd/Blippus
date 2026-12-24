@@ -28,6 +28,10 @@ public class PreHostingBlipItem extends Item {
 
         if (!level.isClientSide && player instanceof ServerPlayer sp) {
             String problem = HostingData.cannotHostReason(sp);
+            // Holding the button after eating calls use() again once hosting already started: stay quiet then.
+            if (problem != null && HostingData.isHosting(sp) && HostingData.ticks(sp) < 100) {
+                return InteractionResultHolder.fail(stack);
+            }
             if (problem != null) {
                 sp.displayClientMessage(Component.translatable(problem), true);
                 return InteractionResultHolder.fail(stack);

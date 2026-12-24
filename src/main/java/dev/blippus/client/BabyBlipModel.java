@@ -116,6 +116,15 @@ public class BabyBlipModel extends EntityModel<BabyBlip> {
             leftArm.zRot = -0.35F;
             rightLeg.xRot = -1.45F + Mth.sin(ageInTicks * 1.0F) * 0.18F;
             leftLeg.xRot = -1.45F + Mth.sin(ageInTicks * 1.0F + Mth.PI) * 0.18F;
+        } else if (entity.isAsleep()) {
+            // Dozing: head drooped forward and to the side, arms limp, slow breathing.
+            head.yRot = 0.0F;
+            head.xRot = 0.5F + Mth.sin(ageInTicks * 0.05F) * 0.03F;
+            head.zRot = 0.14F;
+            rightArm.xRot = -0.35F;
+            leftArm.xRot = -0.35F;
+            rightArm.zRot = 0.2F;
+            leftArm.zRot = -0.2F;
         }
     }
 

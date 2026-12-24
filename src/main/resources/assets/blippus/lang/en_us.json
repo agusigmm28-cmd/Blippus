@@ -4,7 +4,6 @@
   "entity.blippus.baby_blip": "Baby Blip",
   "effect.blippus.hosting": "Hosting",
   "itemGroup.blippus": "Blippus",
-
   "msg.blippus.not_female": "Only female players can become a Mudder.",
   "msg.blippus.gender_unset": "Choose your gender in the MinePreggo settings first.",
   "msg.blippus.already_hosting": "You are already hosting a Blip. A Mudder hosts only one.",
@@ -14,8 +13,14 @@
   "msg.blippus.hunger": "Your Blip is hungry, and so are you.",
   "msg.blippus.pressure": "Your stomach feels heavy and full.",
   "msg.blippus.contraction": "A wave of stomach pressure rolls through you.",
+  "msg.blippus.lost": "You died, and the Blip you were hosting is gone.",
+  "msg.blippus.shield_too_early": "Your belly is not big enough for a belly shield yet.",
+  "msg.blippus.shield_wrong_size": "This belly shield does not fit. Your belly needs size P%s right now.",
+  "msg.blippus.shield_on": "You put on the belly shield.",
+  "msg.blippus.shield_outgrown": "Your belly outgrew the belly shield. It needs size P%s now.",
+  "commands.blippus.shield_none": "%s: no belly shield fits yet.",
+  "commands.blippus.shield_size": "%s needs belly shield size P%s right now.",
   "msg.blippus.born": "Your Blip has been born. It recognizes you right away.",
-
   "commands.blippus.status.not_hosting": "%s is not hosting.",
   "commands.blippus.status.hosting": "%s is hosting: day %s of %s (month %s of 6).",
   "commands.blippus.started": "%s is now hosting.",
@@ -27,5 +32,11 @@
   "msg.blippus.cant_pick_up": "Your Blip cannot be picked up right now.",
   "msg.blippus.put_down": "You put your Blip down.",
   "commands.blippus.unstuck": "Cleared hosting and labor effects on %s.",
-  "commands.blippus.refused": "%s cannot host right now."
+  "commands.blippus.refused": "%s cannot host right now.",
+  "msg.blippus.started_again": "You're hosting a Blip again now.",
+  "msg.blippus.labor_start": "Labor has begun! You can't move. Click as fast as you can to push!",
+  "msg.blippus.labor_push": "Pushing... %s / %s",
+  "msg.blippus.lactation": "Your chest feels tender and leaks a little.",
+  "msg.blippus.gender_changed": "Your gender changed, so the hosting ended.",
+  "commands.blippus.birth": "%s is giving birth now."
 }

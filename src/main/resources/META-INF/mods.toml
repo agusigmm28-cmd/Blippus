@@ -6,6 +6,7 @@ license="MIT"
 modId="blippus"
 version="${mod_version}"
 displayName="Blippus Hosting"
+logoFile="logo.png"
 description='''Adds the Pre-hosting Blip. Eat it and a female MinePreggo player becomes a Mudder, hosting one Blip for 30 days (configurable), with symptoms along the way, until a baby Blip is born.'''
 
 [[dependencies.blippus]]

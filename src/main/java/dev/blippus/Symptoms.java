@@ -5,7 +5,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Symptoms, called once per second while hosting.
@@ -38,13 +42,28 @@ public final class Symptoms {
             HostingData.applyMinepreggoEffect(player, "morning_sickness", MobEffects.CONFUSION, 160, 0);
         }
 
-        // Months 3-6: the Blip moves and sometimes chirps.
-        if (month >= 3 && chance(random, 1.0 / 120.0)) {
+        // Months 3-6: the Blip moves: the belly jiggles with a kick, sometimes with a message or a chirp.
+        if (month >= 3 && chance(random, 1.0 / 35.0)) {
+            Network.sendKick(player);
             HostingData.applyMinepreggoEffect(player, "fetal_movement", null, 100, 0);
-            boolean chirp = random.nextInt(3) == 0;
-            player.displayClientMessage(Component.translatable(chirp ? "msg.blippus.chirp" : "msg.blippus.movement"), true);
             player.level().playSound(null, player.blockPosition(), SoundEvents.AXOLOTL_IDLE_AIR,
-                    SoundSource.PLAYERS, 0.35F, 1.7F);
+                    SoundSource.PLAYERS, 0.25F, 1.7F);
+            if (random.nextInt(3) == 0) {
+                boolean chirp = random.nextInt(2) == 0;
+                player.displayClientMessage(Component.translatable(chirp ? "msg.blippus.chirp" : "msg.blippus.movement"), true);
+            }
+        }
+
+        // Month 3 on, rarely: a short spell of lactation, 20 to 30 seconds.
+        if (month >= 3 && chance(random, 1.0 / 1500.0)) {
+            int duration = 400 + random.nextInt(201);
+            if (BlippusConfig.USE_MINEPREGGO_LACTATION.get()) {
+                MobEffect lactation = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("minepreggo", "lactation"));
+                if (lactation != null) {
+                    player.addEffect(new MobEffectInstance(lactation, duration, 0, false, true, true));
+                }
+            }
+            player.displayClientMessage(Component.translatable("msg.blippus.lactation"), true);
         }
 
         // Months 4-6: hunger.
